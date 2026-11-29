@@ -850,7 +850,7 @@ function bindTouch(){
   sz.addEventListener('pointermove', moveStick);
   const stickEnd = e => { if(e.pointerId !== stickId) return; stickId = null; stick.x = stick.y = 0; knob.style.transform = ''; input.sprint = false; };
   sz.addEventListener('pointerup', stickEnd); sz.addEventListener('pointercancel', stickEnd); sz.addEventListener('lostpointercapture', stickEnd);
-  const btn = (id, down, up) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio.unlock(); b.classList.add('on'); down(); }); const u = e => { b.classList.remove('on'); if(up) up(); }; b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u); b.addEventListener('pointerleave', u); };
+  const btn = (id, down, up) => { const b = $(id); let owner = null; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if(owner !== null) return; b.setPointerCapture(e.pointerId); owner = e.pointerId; audio.unlock(); b.classList.add('on'); down(); }); const u = e => { if(e.pointerId !== owner) return; owner = null; b.classList.remove('on'); if(up) up(); }; b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u); b.addEventListener('pointerleave', u); b.addEventListener('lostpointercapture', u); };
   btn('b-attack', () => { input.attack = true; input.attackHeld = true; }, () => { input.attackHeld = false; });
   btn('b-block', () => { input.block = true; }, () => { input.block = false; });
   btn('b-kick', () => { input.kick = true; });
