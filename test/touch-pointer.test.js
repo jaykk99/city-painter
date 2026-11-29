@@ -19,3 +19,12 @@ function exercise(code){
 const source=readFileSync(new URL('../js/brawl/main.js',import.meta.url),'utf8');
 const code=source.slice(source.indexOf('function bindTouch(){'),source.indexOf('\nbindTouch();'));
 for(const [name,pass] of Object.entries(exercise(code))) test(name,()=>assert.equal(pass,true));
+
+const bundle=readFileSync(new URL('../js/bundle.js',import.meta.url),'utf8');
+const start=bundle.indexOf('function Kg(){let n=yt("look-zone")');
+const end=bundle.indexOf('Kg();function su()',start);
+test('shipped bundle has the touch handler',()=>assert.ok(start>=0&&end>start));
+if(start>=0&&end>start){
+  const bundledCode='function bindTouch(){const yt=$,zt=audio,ta=toApp,vt=input,yi=stick;'+bundle.slice(start,end)+'Kg();}';
+  for(const [name,pass] of Object.entries(exercise(bundledCode))) test('bundle: '+name,()=>assert.equal(pass,true));
+}
