@@ -841,16 +841,16 @@ const toApp = (x, y) => orient.rotated ? { x:y, y:window.innerWidth - x } : { x,
 function bindTouch(){
   const look = $('look-zone'), sz = $('stick-zone'), knob = $('stick-knob'), base = $('stick-base');
   let lookId = null, lookLast = null, stickId = null, stickC = null;
-  look.addEventListener('pointerdown', e => { audio.unlock(); lookId = e.pointerId; lookLast = toApp(e.clientX, e.clientY); look.setPointerCapture(e.pointerId); });
+  look.addEventListener('pointerdown', e => { if(lookId !== null) return; audio.unlock(); lookId = e.pointerId; lookLast = toApp(e.clientX, e.clientY); look.setPointerCapture(e.pointerId); });
   look.addEventListener('pointermove', e => { if(e.pointerId !== lookId) return; const p = toApp(e.clientX, e.clientY); input.mx += p.x - lookLast.x; input.my += p.y - lookLast.y; lookLast = p; });
-  const lookEnd = e => { if(e.pointerId === lookId) lookId = null; };
-  look.addEventListener('pointerup', lookEnd); look.addEventListener('pointercancel', lookEnd);
-  sz.addEventListener('pointerdown', e => { audio.unlock(); stickId = e.pointerId; sz.setPointerCapture(e.pointerId); const r = base.getBoundingClientRect(); stickC = toApp(r.left + r.width / 2, r.top + r.height / 2); moveStick(e); });
+  const lookEnd = e => { if(e.pointerId === lookId){ lookId = null; lookLast = null; } };
+  look.addEventListener('pointerup', lookEnd); look.addEventListener('pointercancel', lookEnd); look.addEventListener('lostpointercapture', lookEnd);
+  sz.addEventListener('pointerdown', e => { if(stickId !== null) return; audio.unlock(); stickId = e.pointerId; sz.setPointerCapture(e.pointerId); const r = base.getBoundingClientRect(); stickC = toApp(r.left + r.width / 2, r.top + r.height / 2); moveStick(e); });
   const moveStick = e => { if(e.pointerId !== stickId) return; const p = toApp(e.clientX, e.clientY); let dx = p.x - stickC.x, dy = p.y - stickC.y; const d = Math.hypot(dx, dy), R = 55; if(d > R){ dx *= R / d; dy *= R / d; } stick.x = dx / R; stick.y = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`; input.sprint = d > R * 1.4; };
   sz.addEventListener('pointermove', moveStick);
   const stickEnd = e => { if(e.pointerId !== stickId) return; stickId = null; stick.x = stick.y = 0; knob.style.transform = ''; input.sprint = false; };
-  sz.addEventListener('pointerup', stickEnd); sz.addEventListener('pointercancel', stickEnd);
-  const btn = (id, down, up) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio.unlock(); b.classList.add('on'); down(); }); const u = e => { b.classList.remove('on'); if(up) up(); }; b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u); b.addEventListener('pointerleave', u); };
+  sz.addEventListener('pointerup', stickEnd); sz.addEventListener('pointercancel', stickEnd); sz.addEventListener('lostpointercapture', stickEnd);
+  const btn = (id, down, up) => { const b = $(id); let owner = null; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if(owner !== null) return; b.setPointerCapture(e.pointerId); owner = e.pointerId; audio.unlock(); b.classList.add('on'); down(); }); const u = e => { if(e.pointerId !== owner) return; owner = null; b.classList.remove('on'); if(up) up(); }; b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u); b.addEventListener('pointerleave', u); b.addEventListener('lostpointercapture', u); };
   btn('b-attack', () => { input.attack = true; input.attackHeld = true; }, () => { input.attackHeld = false; });
   btn('b-block', () => { input.block = true; }, () => { input.block = false; });
   btn('b-kick', () => { input.kick = true; });
